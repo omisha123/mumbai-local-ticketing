@@ -91,7 +91,7 @@ processors:
       - name: sample-routine
         type: probabilistic
         probabilistic:
-          sampling_percentage: 100
+          sampling_percentage: 25
 
   batch:
     timeout: 2s
