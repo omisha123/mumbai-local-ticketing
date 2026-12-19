@@ -24,6 +24,12 @@
         "w": 24,
         "x": 0,
         "y": 0
+      },
+      "options": {},
+      "fieldConfig": {
+        "defaults": {
+          "custom": {}
+        }
       }
     },
     {
@@ -55,9 +61,16 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "currencyINR"
+          "unit": "currencyINR",
+          "custom": {}
         },
         "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "area",
+        "textMode": "value_and_name",
+        "justifyMode": "center"
       }
     },
     {
@@ -86,7 +99,18 @@
           "editorMode": "code",
           "rawSql": "SELECT COUNT(*) AS bookings FROM payment_db.payments p JOIN booking_db.bookings b ON b.id=p.booking_id WHERE p.status='CONFIRMED' AND b.status<>'CONFIRMED' AND p.created_at < UTC_TIMESTAMP()-INTERVAL 60 SECOND"
         }
-      ]
+      ],
+      "options": {
+        "colorMode": "background",
+        "graphMode": "area",
+        "textMode": "value_and_name",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {}
+        }
+      }
     },
     {
       "id": 4,
@@ -117,9 +141,16 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "currencyINR"
+          "unit": "currencyINR",
+          "custom": {}
         },
         "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "area",
+        "textMode": "value_and_name",
+        "justifyMode": "center"
       }
     },
     {
@@ -148,7 +179,18 @@
           "editorMode": "code",
           "rawSql": "SELECT COUNT(*) AS held FROM booking_db.bookings WHERE status='HELD'"
         }
-      ]
+      ],
+      "options": {
+        "colorMode": "background",
+        "graphMode": "area",
+        "textMode": "value_and_name",
+        "justifyMode": "center"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {}
+        }
+      }
     },
     {
       "id": 6,
@@ -176,7 +218,13 @@
           "editorMode": "code",
           "rawSql": "SELECT p.booking_id AS bookingId, p.amount AS inr, b.status AS booking_status, p.created_at FROM payment_db.payments p JOIN booking_db.bookings b ON b.id=p.booking_id WHERE p.status='CONFIRMED' AND b.status<>'CONFIRMED' AND p.created_at < UTC_TIMESTAMP()-INTERVAL 60 SECOND ORDER BY p.created_at DESC LIMIT 50"
         }
-      ]
+      ],
+      "options": {},
+      "fieldConfig": {
+        "defaults": {
+          "custom": {}
+        }
+      }
     },
     {
       "id": 7,
@@ -207,9 +255,31 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "currencyINR"
+          "unit": "currencyINR",
+          "custom": {
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 20,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "spanNulls": true
+          }
         },
         "overrides": []
+      },
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        }
       }
     },
     {
@@ -238,7 +308,13 @@
           "editorMode": "code",
           "rawSql": "SELECT status, COUNT(*) AS bookings FROM booking_db.bookings GROUP BY status"
         }
-      ]
+      ],
+      "options": {},
+      "fieldConfig": {
+        "defaults": {
+          "custom": {}
+        }
+      }
     },
     {
       "id": 9,
@@ -250,6 +326,12 @@
         "w": 24,
         "x": 0,
         "y": 23
+      },
+      "options": {},
+      "fieldConfig": {
+        "defaults": {
+          "custom": {}
+        }
       }
     },
     {
@@ -298,7 +380,8 @@
                 "value": 1
               }
             ]
-          }
+          },
+          "custom": {}
         },
         "overrides": []
       },
@@ -308,7 +391,10 @@
           "calcs": [
             "lastNotNull"
           ]
-        }
+        },
+        "graphMode": "area",
+        "textMode": "value_and_name",
+        "justifyMode": "center"
       }
     },
     {
@@ -357,7 +443,8 @@
                 "value": 1
               }
             ]
-          }
+          },
+          "custom": {}
         },
         "overrides": []
       },
@@ -367,7 +454,10 @@
           "calcs": [
             "lastNotNull"
           ]
-        }
+        },
+        "graphMode": "area",
+        "textMode": "value_and_name",
+        "justifyMode": "center"
       }
     },
     {
@@ -414,7 +504,8 @@
                 "value": 1
               }
             ]
-          }
+          },
+          "custom": {}
         },
         "overrides": []
       },
@@ -424,7 +515,10 @@
           "calcs": [
             "lastNotNull"
           ]
-        }
+        },
+        "graphMode": "area",
+        "textMode": "value_and_name",
+        "justifyMode": "center"
       }
     },
     {
@@ -471,7 +565,8 @@
                 "value": 1
               }
             ]
-          }
+          },
+          "custom": {}
         },
         "overrides": []
       },
@@ -481,7 +576,10 @@
           "calcs": [
             "lastNotNull"
           ]
-        }
+        },
+        "graphMode": "area",
+        "textMode": "value_and_name",
+        "justifyMode": "center"
       }
     },
     {
@@ -512,9 +610,12 @@
         }
       ],
       "fieldConfig": {
-        "defaults": {},
+        "defaults": {
+          "custom": {}
+        },
         "overrides": []
-      }
+      },
+      "options": {}
     },
     {
       "id": 15,
@@ -544,7 +645,15 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short"
+          "unit": "short",
+          "custom": {
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 20,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "spanNulls": true
+          }
         },
         "overrides": []
       },
@@ -552,6 +661,10 @@
         "legend": {
           "displayMode": "list",
           "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
         }
       }
     },
@@ -583,7 +696,15 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short"
+          "unit": "short",
+          "custom": {
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 20,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "spanNulls": true
+          }
         },
         "overrides": []
       },
@@ -591,6 +712,10 @@
         "legend": {
           "displayMode": "list",
           "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
         }
       }
     },
@@ -632,7 +757,15 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short"
+          "unit": "short",
+          "custom": {
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 20,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "spanNulls": true
+          }
         },
         "overrides": []
       },
@@ -640,6 +773,10 @@
         "legend": {
           "displayMode": "list",
           "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
         }
       },
       "description": "Normal double-tap storms live here. Alert on the money state, never on raw 409 counts."
@@ -672,7 +809,15 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short"
+          "unit": "short",
+          "custom": {
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 20,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "spanNulls": true
+          }
         },
         "overrides": []
       },
@@ -680,6 +825,10 @@
         "legend": {
           "displayMode": "list",
           "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
         }
       }
     },
@@ -711,7 +860,15 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "percentunit"
+          "unit": "percentunit",
+          "custom": {
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 20,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "spanNulls": true
+          }
         },
         "overrides": []
       },
@@ -719,6 +876,10 @@
         "legend": {
           "displayMode": "list",
           "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
         }
       }
     },
@@ -750,7 +911,15 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "ms"
+          "unit": "ms",
+          "custom": {
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 20,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "spanNulls": true
+          }
         },
         "overrides": []
       },
@@ -758,6 +927,10 @@
         "legend": {
           "displayMode": "list",
           "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
         }
       }
     },
@@ -789,7 +962,15 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "s"
+          "unit": "s",
+          "custom": {
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 20,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "spanNulls": true
+          }
         },
         "overrides": []
       },
@@ -797,6 +978,10 @@
         "legend": {
           "displayMode": "list",
           "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
         }
       }
     },
@@ -845,7 +1030,8 @@
                 "value": 200
               }
             ]
-          }
+          },
+          "custom": {}
         },
         "overrides": []
       },
@@ -869,6 +1055,12 @@
         "w": 24,
         "x": 0,
         "y": 58
+      },
+      "options": {},
+      "fieldConfig": {
+        "defaults": {
+          "custom": {}
+        }
       }
     },
     {
@@ -887,7 +1079,15 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "reqps"
+          "unit": "reqps",
+          "custom": {
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 20,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "spanNulls": true
+          }
         },
         "overrides": []
       },
@@ -901,7 +1101,21 @@
           "expr": "sum by (service_name)(rate(mlt_calls_total{service_name=~\"$service\",span_kind=\"SPAN_KIND_SERVER\"}[$__rate_interval]))",
           "legendFormat": "{{service_name}}"
         }
-      ]
+      ],
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        }
+      }
     },
     {
       "id": 25,
@@ -919,7 +1133,15 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "percent"
+          "unit": "percent",
+          "custom": {
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 20,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "spanNulls": true
+          }
         },
         "overrides": []
       },
@@ -933,7 +1155,21 @@
           "expr": "100 * sum by (service_name)(rate(mlt_calls_total{service_name=~\"$service\",span_kind=\"SPAN_KIND_SERVER\",status_code=\"STATUS_CODE_ERROR\"}[$__rate_interval])) / clamp_min(sum by (service_name)(rate(mlt_calls_total{service_name=~\"$service\",span_kind=\"SPAN_KIND_SERVER\"}[$__rate_interval])),0.001)",
           "legendFormat": "{{service_name}}"
         }
-      ]
+      ],
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        }
+      }
     },
     {
       "id": 26,
@@ -951,7 +1187,15 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "ms"
+          "unit": "ms",
+          "custom": {
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 20,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "spanNulls": true
+          }
         },
         "overrides": []
       },
@@ -966,7 +1210,21 @@
           "legendFormat": "p95 {{service_name}}",
           "exemplar": true
         }
-      ]
+      ],
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        }
+      }
     },
     {
       "id": 27,
@@ -984,7 +1242,15 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "ms"
+          "unit": "ms",
+          "custom": {
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 20,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "spanNulls": true
+          }
         },
         "overrides": []
       },
@@ -999,7 +1265,21 @@
           "legendFormat": "p99 {{service_name}}",
           "exemplar": true
         }
-      ]
+      ],
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        }
+      }
     },
     {
       "id": 28,
@@ -1017,7 +1297,15 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "reqps"
+          "unit": "reqps",
+          "custom": {
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 20,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "spanNulls": true
+          }
         },
         "overrides": []
       },
@@ -1031,7 +1319,21 @@
           "expr": "sum by (http_status_code)(rate(mlt_calls_total{service_name=~\"$service\",span_kind=\"SPAN_KIND_SERVER\",http_status_code=~\"[45]..\"}[$__rate_interval]))",
           "legendFormat": "{{http_status_code}}"
         }
-      ]
+      ],
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        }
+      }
     },
     {
       "id": 29,
@@ -1049,7 +1351,15 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "percentunit"
+          "unit": "percentunit",
+          "custom": {
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 20,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "spanNulls": true
+          }
         },
         "overrides": []
       },
@@ -1063,7 +1373,21 @@
           "expr": "sum(rate(mlt_calls_total{service_name=\"mock-gateway\",http_route=\"/charge\",status_code=\"STATUS_CODE_ERROR\"}[$__rate_interval])) / clamp_min(sum(rate(mlt_calls_total{service_name=\"mock-gateway\",http_route=\"/charge\"}[$__rate_interval])),0.001)",
           "legendFormat": "error ratio"
         }
-      ]
+      ],
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        }
+      }
     },
     {
       "id": 30,
@@ -1090,7 +1414,13 @@
           "format": "table",
           "expr": "topk(10, histogram_quantile(0.95, sum by (le, service_name, http_route)(rate(mlt_duration_milliseconds_bucket{service_name=~\"$service\"}[15m]))))"
         }
-      ]
+      ],
+      "options": {},
+      "fieldConfig": {
+        "defaults": {
+          "custom": {}
+        }
+      }
     },
     {
       "id": 31,
@@ -1102,6 +1432,12 @@
         "w": 24,
         "x": 0,
         "y": 91
+      },
+      "options": {},
+      "fieldConfig": {
+        "defaults": {
+          "custom": {}
+        }
       }
     },
     {
@@ -1130,7 +1466,13 @@
           "editorMode": "code",
           "rawSql": "SELECT status, COUNT(*) AS bookings, SUM(amount) AS inr FROM booking_db.bookings GROUP BY status"
         }
-      ]
+      ],
+      "options": {},
+      "fieldConfig": {
+        "defaults": {
+          "custom": {}
+        }
+      }
     },
     {
       "id": 33,
@@ -1158,7 +1500,13 @@
           "editorMode": "code",
           "rawSql": "SELECT p.booking_id, p.amount AS inr, b.status AS booking_status, p.created_at FROM payment_db.payments p JOIN booking_db.bookings b ON b.id=p.booking_id WHERE p.status='CONFIRMED' AND b.status<>'CONFIRMED' AND p.created_at < UTC_TIMESTAMP()-INTERVAL 60 SECOND ORDER BY p.created_at DESC LIMIT 50"
         }
-      ]
+      ],
+      "options": {},
+      "fieldConfig": {
+        "defaults": {
+          "custom": {}
+        }
+      }
     },
     {
       "id": 34,
@@ -1186,7 +1534,13 @@
           "editorMode": "code",
           "rawSql": "SELECT status, COUNT(*) AS seats FROM seat_db.seats GROUP BY status"
         }
-      ]
+      ],
+      "options": {},
+      "fieldConfig": {
+        "defaults": {
+          "custom": {}
+        }
+      }
     },
     {
       "id": 35,
@@ -1214,7 +1568,13 @@
           "editorMode": "code",
           "rawSql": "SELECT b.id AS booking_id, b.status, b.hold_expires_at, TIMESTAMPDIFF(SECOND, UTC_TIMESTAMP(), b.hold_expires_at) AS secs_left FROM booking_db.bookings b WHERE b.status='HELD' ORDER BY b.hold_expires_at LIMIT 50"
         }
-      ]
+      ],
+      "options": {},
+      "fieldConfig": {
+        "defaults": {
+          "custom": {}
+        }
+      }
     },
     {
       "id": 36,
@@ -1242,7 +1602,33 @@
           "editorMode": "code",
           "rawSql": "SELECT UNIX_TIMESTAMP(p.created_at) DIV 60 * 60 AS time, SUM(p.amount) AS inr_at_risk FROM payment_db.payments p JOIN booking_db.bookings b ON b.id=p.booking_id WHERE p.status='CONFIRMED' AND b.status<>'CONFIRMED' AND $__unixEpochFilter(UNIX_TIMESTAMP(p.created_at)) GROUP BY 1 ORDER BY 1"
         }
-      ]
+      ],
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 20,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "spanNulls": true
+          }
+        }
+      }
     },
     {
       "id": 37,
@@ -1254,6 +1640,12 @@
         "w": 24,
         "x": 0,
         "y": 116
+      },
+      "options": {},
+      "fieldConfig": {
+        "defaults": {
+          "custom": {}
+        }
       }
     },
     {
@@ -1272,7 +1664,15 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "ops"
+          "unit": "ops",
+          "custom": {
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 20,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "spanNulls": true
+          }
         },
         "overrides": []
       },
@@ -1304,7 +1704,21 @@
           "expr": "sum(rate(otelcol_receiver_accepted_metric_points_total[$__rate_interval]))",
           "legendFormat": "metrics"
         }
-      ]
+      ],
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        }
+      }
     },
     {
       "id": 39,
@@ -1322,7 +1736,15 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "ops"
+          "unit": "ops",
+          "custom": {
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 20,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "spanNulls": true
+          }
         },
         "overrides": []
       },
@@ -1354,7 +1776,21 @@
           "expr": "sum(rate(otelcol_exporter_sent_metric_points_total[$__rate_interval]))",
           "legendFormat": "metrics"
         }
-      ]
+      ],
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        }
+      }
     },
     {
       "id": 40,
@@ -1372,7 +1808,15 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "ops"
+          "unit": "ops",
+          "custom": {
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 20,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "spanNulls": true
+          }
         },
         "overrides": []
       },
@@ -1404,7 +1848,21 @@
           "expr": "sum(rate(otelcol_exporter_send_failed_metric_points_total[$__rate_interval]))",
           "legendFormat": "metrics"
         }
-      ]
+      ],
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        }
+      }
     },
     {
       "id": 41,
@@ -1422,7 +1880,15 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "ops"
+          "unit": "ops",
+          "custom": {
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 20,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "spanNulls": true
+          }
         },
         "overrides": []
       },
@@ -1454,7 +1920,21 @@
           "expr": "sum(rate(otelcol_receiver_refused_metric_points_total[$__rate_interval]))",
           "legendFormat": "metrics"
         }
-      ]
+      ],
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        }
+      }
     },
     {
       "id": 42,
@@ -1472,7 +1952,15 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "ops"
+          "unit": "ops",
+          "custom": {
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "fillOpacity": 20,
+            "gradientMode": "opacity",
+            "showPoints": "never",
+            "spanNulls": true
+          }
         },
         "overrides": []
       },
@@ -1495,7 +1983,24 @@
           "expr": "sum(rate(otelcol_exporter_sent_spans_total{exporter=\"otlp/tempo\"}[$__rate_interval]))",
           "legendFormat": "sent to Tempo"
         }
-      ]
+      ],
+      "options": {
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        },
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        }
+      }
     }
-  ]
+  ],
+  "style": "dark",
+  "description": "Mumbai Local Tracker \u2014 End-to-End Observability (Traces, Logs, Bounded Business SLIs, Exemplars & Tail-Sampling Savings)",
+  "graphTooltip": 1
 }
