@@ -1,6 +1,7 @@
 """One error format for every service: {"code", "message", "correlationId"}."""
 from fastapi import Request
 from fastapi.responses import JSONResponse
+from . import metrics
 from .logging_setup import correlation_id_var
 
 
@@ -18,12 +19,15 @@ def error_body(code: str, message: str) -> dict:
 
 
 async def app_error_handler(request: Request, exc: AppError):
+    metrics.api_error(exc.status_code, exc.code)
     return JSONResponse(status_code=exc.status_code, content=error_body(exc.code, exc.message))
 
 
 async def validation_error_handler(request: Request, exc):
+    metrics.api_error(400, "VALIDATION_ERROR")
     return JSONResponse(status_code=400, content=error_body("VALIDATION_ERROR", "Request is not valid"))
 
 
 async def unhandled_error_handler(request: Request, exc: Exception):
+    metrics.api_error(500, "INTERNAL_ERROR")
     return JSONResponse(status_code=500, content=error_body("INTERNAL_ERROR", "Something went wrong"))

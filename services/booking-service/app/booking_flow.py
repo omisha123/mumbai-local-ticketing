@@ -11,10 +11,11 @@ This file only decides the ORDER of the steps and what to undo when one fails.
 """
 import json
 import logging
+import time
 import uuid
 from datetime import timedelta
 
-from . import clients, clock, config, db, rules, telemetry
+from . import clients, clock, config, db, metrics, rules, telemetry
 from .errors import AppError, error_body
 
 log = logging.getLogger("booking-service")
@@ -48,6 +49,7 @@ def _load(booking_id: str) -> dict:
     now = clock.now()
     if b["status"] == rules.HELD and rules.is_hold_expired(b["hold_expires_at"], now):
         if db.mark_expired(booking_id, now, _stale_before(now)):
+            metrics.booking_outcome("expired")
             log.info("booking expired (found on read)", extra={"bookingId": booking_id})
         b = db.get_booking(booking_id)
     telemetry.annotate({"booking.id": booking_id, "booking.state": b["status"],
@@ -87,6 +89,7 @@ def create_booking(event_id: int, seats: list[str], customer_email: str) -> dict
         clients.release_seats(booking_id, event_id, seats)
         raise
 
+    metrics.booking_outcome("held")
     log.info("booking created", extra={"bookingId": booking_id, "seats": seats,
                                        "status": rules.HELD,
                                        "payment.amount_inr": float(amount),
@@ -106,6 +109,7 @@ def pay_with_idempotency(booking_id: str, idem_key: str, path: str) -> tuple[int
     if existing is not None:
         rules.check_idempotent_repeat(existing["request_hash"], existing["status"], req_hash)
         telemetry.annotate({"booking.id": booking_id, "idempotency.replay": True})
+        metrics.idempotent_replay()
         log.info("idempotent replay: returning saved response",
                  extra={"bookingId": booking_id, "idempotencyKey": idem_key,
                         "savedStatus": existing["response_code"]})
@@ -142,13 +146,18 @@ def pay(booking_id: str, idem_key: str) -> dict:
                        "Another payment for this booking is in progress")
 
     # Step 1: charge. On any failure the booking stays HELD and can be paid again.
+    charge_started = time.monotonic()
     try:
         payment = clients.charge(booking_id, b["amount"], idem_key)
     except AppError as exc:
+        metrics.gateway_call(time.monotonic() - charge_started, "error")
+        metrics.payment_outcome("failed", exc.code)
         db.release_pay_lock(booking_id, idem_key, clock.now())
         log.warning("payment failed; booking stays HELD: %s", exc.code,
                     extra={"bookingId": booking_id, "payment.amount_inr": b["amount"]})
         raise
+    metrics.gateway_call(time.monotonic() - charge_started, "ok")
+    metrics.payment_outcome("approved")
     payment_id = str(payment.get("paymentId") or payment.get("id") or "") or None
     telemetry.annotate({"payment.id": payment_id})
     log.info("payment approved", extra={"bookingId": booking_id, "paymentId": payment_id,
@@ -162,6 +171,7 @@ def pay(booking_id: str, idem_key: str) -> dict:
         # already released the hold. A real system would refund automatically.
         db.release_pay_lock(booking_id, idem_key, clock.now())
         db.mark_expired(booking_id, clock.now(), _stale_before(clock.now()))
+        metrics.paid_without_ticket(b["amount"], rej.code)
         log.error("REFUND_REQUIRED: paid but seats could not be confirmed (%s)", rej.code,
                   extra={"bookingId": booking_id, "paymentId": payment_id,
                          "booking.id": booking_id, "payment.amount_inr": b["amount"],
@@ -190,6 +200,7 @@ def pay(booking_id: str, idem_key: str) -> dict:
                          "payment.amount_inr": b["amount"]})
         raise AppError(409, "INVALID_STATE_CHANGE", "Booking changed while it was being paid")
     telemetry.annotate({"booking.state": rules.CONFIRMED})
+    metrics.booking_outcome("confirmed")
     log.info("booking confirmed", extra={"bookingId": booking_id, "status": rules.CONFIRMED,
                                          "booking.state": rules.CONFIRMED,
                                          "payment.amount_inr": b["amount"]})
@@ -213,6 +224,7 @@ def cancel(booking_id: str) -> dict:
         raise AppError(409, "PAYMENT_IN_PROGRESS",
                        "Booking is being paid right now and cannot be cancelled")
     telemetry.annotate({"booking.state": rules.CANCELLED})
+    metrics.booking_outcome("cancelled")
     log.info("booking cancelled", extra={"bookingId": booking_id, "status": rules.CANCELLED,
                                          "booking.state": rules.CANCELLED})
 
@@ -230,5 +242,6 @@ def expire_due() -> dict:
     now = clock.now()
     count = db.expire_due_bookings(now, _stale_before(now))
     telemetry.annotate({"expiry.expired_count": count})
+    metrics.booking_outcome("expired", count)
     log.info("expiry run", extra={"expiredCount": count})
     return {"expiredCount": count}
