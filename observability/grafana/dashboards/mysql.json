@@ -1,0 +1,157 @@
+{
+  "uid": "mlt-mysql",
+  "title": "Mumbai Local - MySQL",
+  "tags": [
+    "mumbai-local",
+    "mysql"
+  ],
+  "schemaVersion": 39,
+  "version": 1,
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "refresh": "10s",
+  "panels": [
+    {
+      "id": 1,
+      "type": "barchart",
+      "title": "Bookings by status (booking_db)",
+      "datasource": {
+        "type": "mysql",
+        "uid": "mysql"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "mysql",
+            "uid": "mysql"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT status, COUNT(*) AS bookings, SUM(amount) AS inr FROM booking_db.bookings GROUP BY status"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "table",
+      "title": "Paid without ticket - ledger (60s grace)",
+      "datasource": {
+        "type": "mysql",
+        "uid": "mysql"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "mysql",
+            "uid": "mysql"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT p.booking_id, p.amount AS inr, b.status AS booking_status, p.created_at FROM payment_db.payments p JOIN booking_db.bookings b ON b.id=p.booking_id WHERE p.status='CONFIRMED' AND b.status<>'CONFIRMED' AND p.created_at < UTC_TIMESTAMP()-INTERVAL 60 SECOND ORDER BY p.created_at DESC LIMIT 50"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "piechart",
+      "title": "Seats by status (seat_db)",
+      "datasource": {
+        "type": "mysql",
+        "uid": "mysql"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "mysql",
+            "uid": "mysql"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT status, COUNT(*) AS seats FROM seat_db.seats GROUP BY status"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "table",
+      "title": "Active holds expiring soon",
+      "datasource": {
+        "type": "mysql",
+        "uid": "mysql"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "mysql",
+            "uid": "mysql"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT b.id AS booking_id, b.status, b.hold_expires_at, TIMESTAMPDIFF(SECOND, UTC_TIMESTAMP(), b.hold_expires_at) AS secs_left FROM booking_db.bookings b WHERE b.status='HELD' ORDER BY b.hold_expires_at LIMIT 50"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "INR at risk over time",
+      "datasource": {
+        "type": "mysql",
+        "uid": "mysql"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "mysql",
+            "uid": "mysql"
+          },
+          "format": "time_series",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT UNIX_TIMESTAMP(p.created_at) DIV 60 * 60 AS time, SUM(p.amount) AS inr_at_risk FROM payment_db.payments p JOIN booking_db.bookings b ON b.id=p.booking_id WHERE p.status='CONFIRMED' AND b.status<>'CONFIRMED' AND $__unixEpochFilter(UNIX_TIMESTAMP(p.created_at)) GROUP BY 1 ORDER BY 1"
+        }
+      ]
+    }
+  ]
+}
