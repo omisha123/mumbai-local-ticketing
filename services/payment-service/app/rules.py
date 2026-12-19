@@ -180,6 +180,12 @@ def process_payment(
                 "gateway_response": _json(gateway_body),
             },
         )
+        pid = conn.execute(
+            text("SELECT id FROM payments WHERE booking_id = :booking_id"),
+            {"booking_id": booking_id},
+        ).scalar()
+        if pid is not None:
+            result["paymentId"] = str(pid)
         conn.execute(
             text("""
                 UPDATE idempotency_keys
