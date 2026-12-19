@@ -27,4 +27,4 @@ EXPOSE 8005
 # `exec` inside sh -c lets ${PORT} expand from the environment at container start
 # (with 8005 as the fallback), while still replacing the shell process with uvicorn
 # so SIGTERM/SIGINT reach the application directly for a clean shutdown.
-CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8005}"]
+CMD ["sh", "-c", "exec opentelemetry-instrument uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8005}"]

@@ -7,6 +7,7 @@ import random
 
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
+from opentelemetry import trace
 from pydantic import BaseModel
 
 app = FastAPI(title="Mock Payment Gateway", version="1.1.0")
@@ -57,6 +58,12 @@ def health():
 @app.post("/charge")
 async def charge(body: Charge):
     mode = state["mode"]
+
+    span = trace.get_current_span()
+    if span.is_recording():
+        span.set_attribute("booking.id", body.bookingId)
+        span.set_attribute("payment.amount_inr", body.amount)
+        span.set_attribute("gateway.mode", mode)
 
     # Existing failure modes
     if mode == "down":

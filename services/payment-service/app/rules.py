@@ -13,6 +13,7 @@ from . import config
 from .db import engine
 from .errors import AppError
 from .logging_setup import correlation_id_var
+from .telemetry import annotate
 
 log = logging.getLogger("payment-service")
 
@@ -29,6 +30,8 @@ def process_payment(
     """BR4: replay identical requests; reject key reuse with a different body."""
     if engine is None:
         raise AppError(503, "DATABASE_UNAVAILABLE", "Payment database is not configured")
+
+    annotate({"booking.id": booking_id, "payment.amount_inr": float(amount)})
 
     request_body = {
         "bookingId": booking_id,
@@ -83,6 +86,8 @@ def process_payment(
 
         response_code = int(row["response_code"])
 
+        annotate({"idempotency.replay": True})
+
         if response_code >= 400:
             raise AppError(
                 response_code,
@@ -90,7 +95,8 @@ def process_payment(
                 saved_body.get("message", "Payment failed"),
             )
 
-        log.info("Idempotent payment replay for booking %s", booking_id)
+        log.info("Idempotent payment replay for booking %s", booking_id,
+                 extra={"booking.id": booking_id, "payment.amount_inr": float(amount)})
         return saved_body
 
 
@@ -134,7 +140,9 @@ def process_payment(
         response.raise_for_status()
         gateway_body = response.json()
     except (httpx.HTTPError, ValueError) as exc:
-        log.warning("Payment gateway unavailable: %s", type(exc).__name__)
+        annotate({"payment.state": "GATEWAY_FAILED", "gateway.error": type(exc).__name__})
+        log.warning("Payment gateway unavailable: %s", type(exc).__name__,
+                    extra={"booking.id": booking_id, "payment.amount_inr": float(amount)})
         body = {
             "code": "PAYMENT_GATEWAY_UNAVAILABLE",
             "message": "Payment gateway is unavailable",
@@ -181,4 +189,7 @@ def process_payment(
             {"key": idempotency_key, "body": _json(result)},
         )
 
+    annotate({"payment.state": "CONFIRMED"})
+    log.info("payment confirmed", extra={"booking.id": booking_id,
+                                         "payment.amount_inr": float(amount)})
     return result

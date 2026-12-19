@@ -40,10 +40,13 @@ app.add_exception_handler(Exception, unhandled_error_handler)
 async def correlation_middleware(request: Request, call_next):
     cid = request.headers.get("X-Correlation-Id") or str(uuid.uuid4())
     correlation_id_var.set(cid)
-    log.info("request %s %s", request.method, request.url.path)
+    quiet = request.url.path == "/health"
+    if not quiet:
+        log.info("request %s %s", request.method, request.url.path)
     response = await call_next(request)
     response.headers["X-Correlation-Id"] = cid
-    log.info("response %s", response.status_code)
+    if not quiet:
+        log.info("response %s", response.status_code)
     return response
 
 

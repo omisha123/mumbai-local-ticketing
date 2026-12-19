@@ -6,7 +6,8 @@ from typing import Annotated
 from fastapi import APIRouter
 from pydantic import BaseModel, Field, StringConstraints, field_validator
 
-from .. import db, expiry_job, rules
+from .. import db, expiry_job, expiry_links, rules
+from ..telemetry import annotate
 
 
 @asynccontextmanager
@@ -44,6 +45,10 @@ class SeatRequest(BaseModel):
         return v
 
 
+def _annotate(body: SeatRequest) -> None:
+    annotate({"booking.id": body.bookingId, "event.id": body.eventId, "seat.count": len(body.seats)})
+
+
 @router.get("/events/{event_id}/seats", summary="List the seats of an event and their status")
 def list_seats(event_id: int):
     return rules.list_seats(event_id)
@@ -51,17 +56,26 @@ def list_seats(event_id: int):
 
 @router.post("/seats/hold", summary="Hold seats for a booking, all or none (BR1)")
 def hold(body: SeatRequest):
-    return rules.hold_seats(body.bookingId, body.eventId, body.seats)
+    _annotate(body)
+    result = rules.hold_seats(body.bookingId, body.eventId, body.seats)
+    expiry_links.track(body.bookingId)
+    return result
 
 
 @router.post("/seats/confirm", summary="Turn this booking's held seats into SOLD")
 def confirm(body: SeatRequest):
-    return rules.confirm_seats(body.bookingId, body.eventId, body.seats)
+    _annotate(body)
+    result = rules.confirm_seats(body.bookingId, body.eventId, body.seats)
+    expiry_links.forget(body.bookingId)
+    return result
 
 
 @router.post("/seats/release", summary="Free this booking's held seats (SOLD seats are never freed)")
 def release(body: SeatRequest):
-    return rules.release_seats(body.bookingId, body.eventId, body.seats)
+    _annotate(body)
+    result = rules.release_seats(body.bookingId, body.eventId, body.seats)
+    expiry_links.forget(body.bookingId)
+    return result
 
 
 @router.post("/seats/expire-holds", summary="Run the BR2 expiry sweep now (the background job also runs it)")
