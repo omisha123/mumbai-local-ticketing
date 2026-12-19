@@ -1,4 +1,3 @@
-
 receivers:
   otlp:
     protocols:
@@ -8,7 +7,113 @@ receivers:
         endpoint: 0.0.0.0:4318
 
 processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 300
+    spike_limit_mib: 60
+
+  # Drop /health noise (spans)
+  filter/health_traces:
+    error_mode: ignore
+    traces:
+      span:
+        - 'attributes["http.target"] == "/health"'
+        - 'attributes["http.route"] == "/health"'
+        - 'attributes["url.path"] == "/health"'
+        - 'IsMatch(name, ".*/health$")'
+
+  # Drop /health noise (logs)
+  filter/health_logs:
+    error_mode: ignore
+    logs:
+      log_record:
+        - 'IsMatch(body, ".*/health.*")'
+
+  # PII masking: runs before anything is exported to Tempo, Loki or Prometheus
+  transform/pii:
+    error_mode: ignore
+    trace_statements:
+      - context: span
+        statements:
+          - delete_key(attributes, "customerEmail")
+          - delete_key(attributes, "customer_email")
+          - delete_key(attributes, "customer.email")
+          - delete_key(attributes, "email")
+          - replace_all_patterns(attributes, "value", "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+[.][A-Za-z]{2,}", "[REDACTED_EMAIL]")
+      - context: spanevent
+        statements:
+          - replace_all_patterns(attributes, "value", "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+[.][A-Za-z]{2,}", "[REDACTED_EMAIL]")
+    log_statements:
+      - context: log
+        statements:
+          - delete_key(attributes, "customerEmail")
+          - delete_key(attributes, "customer_email")
+          - delete_key(attributes, "customer.email")
+          - delete_key(attributes, "email")
+          - replace_all_patterns(attributes, "value", "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+[.][A-Za-z]{2,}", "[REDACTED_EMAIL]")
+          - replace_pattern(body, "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+[.][A-Za-z]{2,}", "[REDACTED_EMAIL]") where IsString(body)
+
+  # Tail sampling: keep every error, slow trace and REFUND_REQUIRED trace.
+  # Policies are OR-ed: a trace is kept if ANY policy matches.
+  tail_sampling:
+    decision_wait: 10s
+    num_traces: 10000
+    expected_new_traces_per_sec: 50
+    policies:
+      - name: keep-error-status
+        type: status_code
+        status_code:
+          status_codes: [ERROR]
+      - name: keep-slow
+        type: latency
+        latency:
+          threshold_ms: 1000
+      - name: keep-refund-required
+        type: string_attribute
+        string_attribute:
+          key: booking.state
+          values: [REFUND_REQUIRED]
+      - name: keep-http-4xx-5xx-old-semconv
+        type: numeric_attribute
+        numeric_attribute:
+          key: http.status_code
+          min_value: 400
+          max_value: 599
+      - name: keep-http-4xx-5xx-new-semconv
+        type: numeric_attribute
+        numeric_attribute:
+          key: http.response.status_code
+          min_value: 400
+          max_value: 599
+      # Routine successful traces. Keep at 100 while building (Checkpoints 0 to B)
+      # so every test booking shows up in Tempo. Lower to 25 at Checkpoint C and
+      # record the before/after savings.
+      - name: sample-routine
+        type: probabilistic
+        probabilistic:
+          sampling_percentage: 100
+
   batch:
+    timeout: 2s
+    send_batch_size: 512
+
+connectors:
+  # Request rate, errors and latency (with exemplars) computed from ALL spans,
+  # before tail sampling, so the metrics stay accurate.
+  spanmetrics:
+    namespace: mlt
+    histogram:
+      explicit:
+        buckets: [50ms, 100ms, 250ms, 500ms, 1s, 2s, 5s, 10s]
+    dimensions:
+      - name: http.method
+      - name: http.status_code
+      - name: http.route
+    exemplars:
+      enabled: true
+    metrics_flush_interval: 15s
+
+  forward/sampling: {}
 
 exporters:
   otlp/tempo:
@@ -21,23 +126,29 @@ exporters:
 
   prometheus:
     endpoint: 0.0.0.0:8889
-
-  debug:
-    verbosity: basic
+    enable_open_metrics: true
 
 service:
+  telemetry:
+    metrics:
+      address: 0.0.0.0:8888
   pipelines:
-    traces:
+    traces/in:
       receivers: [otlp]
-      processors: [batch]
-      exporters: [otlp/tempo, debug]
+      processors: [memory_limiter, filter/health_traces, transform/pii, batch]
+      exporters: [spanmetrics, forward/sampling]
+
+    traces/sampled:
+      receivers: [forward/sampling]
+      processors: [tail_sampling, batch]
+      exporters: [otlp/tempo]
 
     metrics:
-      receivers: [otlp]
-      processors: [batch]
-      exporters: [prometheus, debug]
+      receivers: [otlp, spanmetrics]
+      processors: [memory_limiter, batch]
+      exporters: [prometheus]
 
     logs:
       receivers: [otlp]
-      processors: [batch]
-      exporters: [otlphttp/loki, debug]
+      processors: [memory_limiter, filter/health_logs, transform/pii, batch]
+      exporters: [otlphttp/loki]

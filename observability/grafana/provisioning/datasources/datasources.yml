@@ -1,4 +1,3 @@
-
 apiVersion: 1
 
 datasources:
@@ -9,6 +8,11 @@ datasources:
     url: http://prometheus:9090
     isDefault: true
     editable: true
+    jsonData:
+      # Clicking an exemplar dot on a latency panel opens the trace in Tempo
+      exemplarTraceIdDestinations:
+        - name: trace_id
+          datasourceUid: tempo
 
   - name: Tempo
     uid: tempo
@@ -16,6 +20,19 @@ datasources:
     access: proxy
     url: http://tempo:3200
     editable: true
+    jsonData:
+      nodeGraph:
+        enabled: true
+      # From a span, jump to that service's Loki logs for the same trace_id
+      tracesToLogsV2:
+        datasourceUid: loki
+        spanStartTimeShift: "-5m"
+        spanEndTimeShift: "5m"
+        customQuery: true
+        query: '{$${__tags}} | trace_id="$${__span.traceId}"'
+        tags:
+          - key: service.name
+            value: service_name
 
   - name: Loki
     uid: loki
@@ -23,3 +40,28 @@ datasources:
     access: proxy
     url: http://loki:3100
     editable: true
+    jsonData:
+      # From a log line, jump to its trace in Tempo
+      derivedFields:
+        - name: trace_id
+          matcherType: label
+          matcherRegex: trace_id
+          url: '$${__value.raw}'
+          datasourceUid: tempo
+          urlDisplayLabel: View trace
+
+  # Used for the Rupees-at-risk and ledger panels (reads booking_db and payment_db)
+  # Password below is the .env default. Change it if MYSQL_ROOT_PASSWORD is set in your .env.
+  - name: MySQL
+    uid: mysql
+    type: mysql
+    access: proxy
+    url: ticket-mysql:3306
+    user: root
+    editable: true
+    jsonData:
+      database: booking_db
+      maxOpenConns: 5
+      maxIdleConns: 2
+    secureJsonData:
+      password: rootpass
