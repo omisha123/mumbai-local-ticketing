@@ -1,0 +1,322 @@
+# P4 alert rules. Every rule carries loki_url and tempo_url annotations.
+# Metric names: spanmetrics (mlt_calls_total) are real; mlt_booking_outcomes_total is a PLACEHOLDER until P3's contract.
+# Datasource UIDs: prometheus, loki, tempo, mysql.
+apiVersion: 1
+groups:
+- orgId: 1
+  name: money-state
+  folder: Mumbai Local SRE
+  interval: 30s
+  rules:
+  - uid: mlt-paid-without-ticket
+    title: Paid without ticket (SQL ledger)
+    condition: C
+    for: 0s
+    noDataState: OK
+    execErrState: Error
+    labels:
+      severity: critical
+      team: sre
+    annotations:
+      summary: '{{ $values.B.Value }} paid booking(s) have no confirmed ticket after the 60s grace window'
+      description: Money was taken but booking is not CONFIRMED. Open Loki for REFUND_REQUIRED and the booking trace in Tempo.
+      loki_url: http://localhost:3000/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%20%7B%22datasource%22%3A%20%22loki%22%2C%20%22queries%22%3A%20%5B%7B%22refId%22%3A%20%22A%22%2C%20%22datasource%22%3A%20%7B%22type%22%3A%20%22loki%22%2C%20%22uid%22%3A%20%22loki%22%7D%2C%20%22expr%22%3A%20%22%7Bservice_name%3D%5C%22booking-service%5C%22%7D%20%7C%3D%20%5C%22REFUND_REQUIRED%5C%22%22%7D%5D%2C%20%22range%22%3A%20%7B%22from%22%3A%20%22now-15m%22%2C%20%22to%22%3A%20%22now%22%7D%7D%7D
+      tempo_url: http://localhost:3000/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%20%7B%22datasource%22%3A%20%22tempo%22%2C%20%22queries%22%3A%20%5B%7B%22refId%22%3A%20%22A%22%2C%20%22datasource%22%3A%20%7B%22type%22%3A%20%22tempo%22%2C%20%22uid%22%3A%20%22tempo%22%7D%2C%20%22queryType%22%3A%20%22traceql%22%2C%20%22query%22%3A%20%22%7B%20span.booking.state%20%3D%20%5C%22REFUND_REQUIRED%5C%22%20%7D%22%7D%5D%2C%20%22range%22%3A%20%7B%22from%22%3A%20%22now-15m%22%2C%20%22to%22%3A%20%22now%22%7D%7D%7D
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 300
+        to: 0
+      datasourceUid: mysql
+      model:
+        refId: A
+        format: table
+        rawQuery: true
+        rawSql: "SELECT COUNT(*) AS paid_without_ticket FROM payment_db.payments p JOIN booking_db.bookings b ON b.id = p.booking_id WHERE p.status = 'CONFIRMED'\n  AND b.status <> 'CONFIRMED'\n  AND p.created_at < UTC_TIMESTAMP() - INTERVAL 60 SECOND\n  AND p.created_at > UTC_TIMESTAMP() - INTERVAL 1 HOUR"
+    - refId: B
+      datasourceUid: __expr__
+      model:
+        refId: B
+        type: reduce
+        expression: A
+        reducer: last
+        settings:
+          mode: dropNN
+    - refId: C
+      datasourceUid: __expr__
+      model:
+        refId: C
+        type: threshold
+        expression: B
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0
+  - uid: mlt-refund-required-log
+    title: REFUND_REQUIRED logged (Loki)
+    condition: C
+    for: 0s
+    noDataState: OK
+    execErrState: Error
+    labels:
+      severity: critical
+      team: sre
+    annotations:
+      summary: REFUND_REQUIRED seen {{ $values.B.Value }} time(s) in the last 5m
+      description: Paid but seats were released. Find bookingId and amount in the log line; follow trace_id to Tempo.
+      loki_url: http://localhost:3000/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%20%7B%22datasource%22%3A%20%22loki%22%2C%20%22queries%22%3A%20%5B%7B%22refId%22%3A%20%22A%22%2C%20%22datasource%22%3A%20%7B%22type%22%3A%20%22loki%22%2C%20%22uid%22%3A%20%22loki%22%7D%2C%20%22expr%22%3A%20%22%7Bservice_name%3D%5C%22booking-service%5C%22%7D%20%7C%3D%20%5C%22REFUND_REQUIRED%5C%22%22%7D%5D%2C%20%22range%22%3A%20%7B%22from%22%3A%20%22now-15m%22%2C%20%22to%22%3A%20%22now%22%7D%7D%7D
+      tempo_url: http://localhost:3000/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%20%7B%22datasource%22%3A%20%22tempo%22%2C%20%22queries%22%3A%20%5B%7B%22refId%22%3A%20%22A%22%2C%20%22datasource%22%3A%20%7B%22type%22%3A%20%22tempo%22%2C%20%22uid%22%3A%20%22tempo%22%7D%2C%20%22queryType%22%3A%20%22traceql%22%2C%20%22query%22%3A%20%22%7B%20span.booking.state%20%3D%20%5C%22REFUND_REQUIRED%5C%22%20%7D%22%7D%5D%2C%20%22range%22%3A%20%7B%22from%22%3A%20%22now-15m%22%2C%20%22to%22%3A%20%22now%22%7D%7D%7D
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 300
+        to: 0
+      datasourceUid: loki
+      model:
+        refId: A
+        queryType: instant
+        expr: sum(count_over_time({service_name="booking-service"} |= "REFUND_REQUIRED" [5m]))
+    - refId: B
+      datasourceUid: __expr__
+      model:
+        refId: B
+        type: reduce
+        expression: A
+        reducer: last
+        settings:
+          mode: dropNN
+    - refId: C
+      datasourceUid: __expr__
+      model:
+        refId: C
+        type: threshold
+        expression: B
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0
+- orgId: 1
+  name: gateway-slo
+  folder: Mumbai Local SRE
+  interval: 30s
+  rules:
+  - uid: mlt-gateway-burn-fast
+    title: Gateway SLO burn - fast (5m and 1h)
+    condition: E
+    for: 2m
+    noDataState: OK
+    execErrState: Error
+    labels:
+      severity: critical
+      team: sre
+    annotations:
+      summary: Gateway error budget burning >14x (99% SLO)
+      description: Both 5m and 1h windows exceed 14.4x burn and traffic is above the low-traffic guard.
+      loki_url: http://localhost:3000/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%20%7B%22datasource%22%3A%20%22loki%22%2C%20%22queries%22%3A%20%5B%7B%22refId%22%3A%20%22A%22%2C%20%22datasource%22%3A%20%7B%22type%22%3A%20%22loki%22%2C%20%22uid%22%3A%20%22loki%22%7D%2C%20%22expr%22%3A%20%22%7Bservice_name%3D~%5C%22payment-service%7Cmock-gateway%5C%22%7D%20%7C~%20%5C%22%28%3Fi%29gateway%7C503%7Cerror%5C%22%22%7D%5D%2C%20%22range%22%3A%20%7B%22from%22%3A%20%22now-15m%22%2C%20%22to%22%3A%20%22now%22%7D%7D%7D
+      tempo_url: http://localhost:3000/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%20%7B%22datasource%22%3A%20%22tempo%22%2C%20%22queries%22%3A%20%5B%7B%22refId%22%3A%20%22A%22%2C%20%22datasource%22%3A%20%7B%22type%22%3A%20%22tempo%22%2C%20%22uid%22%3A%20%22tempo%22%7D%2C%20%22queryType%22%3A%20%22traceql%22%2C%20%22query%22%3A%20%22%7B%20resource.service.name%20%3D%20%5C%22mock-gateway%5C%22%20%26%26%20status%20%3D%20error%20%7D%22%7D%5D%2C%20%22range%22%3A%20%7B%22from%22%3A%20%22now-15m%22%2C%20%22to%22%3A%20%22now%22%7D%7D%7D
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 300
+        to: 0
+      datasourceUid: prometheus
+      model:
+        refId: A
+        instant: true
+        expr: sum(rate(mlt_calls_total{service_name="mock-gateway",http_route="/charge",status_code="STATUS_CODE_ERROR"}[5m])) / clamp_min(sum(rate(mlt_calls_total{service_name="mock-gateway",http_route="/charge"}[5m])), 0.001)
+    - refId: B
+      relativeTimeRange:
+        from: 300
+        to: 0
+      datasourceUid: prometheus
+      model:
+        refId: B
+        instant: true
+        expr: sum(rate(mlt_calls_total{service_name="mock-gateway",http_route="/charge",status_code="STATUS_CODE_ERROR"}[1h])) / clamp_min(sum(rate(mlt_calls_total{service_name="mock-gateway",http_route="/charge"}[1h])), 0.001)
+    - refId: C
+      relativeTimeRange:
+        from: 300
+        to: 0
+      datasourceUid: prometheus
+      model:
+        refId: C
+        instant: true
+        expr: sum(rate(mlt_calls_total{service_name="mock-gateway",http_route="/charge"}[5m]))
+    - refId: D
+      datasourceUid: __expr__
+      model:
+        refId: D
+        type: math
+        expression: ($A > 0.144) && ($B > 0.144) && ($C > 0.2)
+    - refId: E
+      datasourceUid: __expr__
+      model:
+        refId: E
+        type: threshold
+        expression: D
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0
+  - uid: mlt-gateway-burn-slow
+    title: Gateway SLO burn - slow (30m and 6h)
+    condition: E
+    for: 5m
+    noDataState: OK
+    execErrState: Error
+    labels:
+      severity: warning
+      team: sre
+    annotations:
+      summary: Gateway error budget burning >6x (99% SLO)
+      description: 'Slow burn: 30m and 6h windows both exceed 6x and traffic is above the guard.'
+      loki_url: http://localhost:3000/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%20%7B%22datasource%22%3A%20%22loki%22%2C%20%22queries%22%3A%20%5B%7B%22refId%22%3A%20%22A%22%2C%20%22datasource%22%3A%20%7B%22type%22%3A%20%22loki%22%2C%20%22uid%22%3A%20%22loki%22%7D%2C%20%22expr%22%3A%20%22%7Bservice_name%3D~%5C%22payment-service%7Cmock-gateway%5C%22%7D%20%7C~%20%5C%22%28%3Fi%29gateway%7C503%7Cerror%5C%22%22%7D%5D%2C%20%22range%22%3A%20%7B%22from%22%3A%20%22now-15m%22%2C%20%22to%22%3A%20%22now%22%7D%7D%7D
+      tempo_url: http://localhost:3000/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%20%7B%22datasource%22%3A%20%22tempo%22%2C%20%22queries%22%3A%20%5B%7B%22refId%22%3A%20%22A%22%2C%20%22datasource%22%3A%20%7B%22type%22%3A%20%22tempo%22%2C%20%22uid%22%3A%20%22tempo%22%7D%2C%20%22queryType%22%3A%20%22traceql%22%2C%20%22query%22%3A%20%22%7B%20resource.service.name%20%3D%20%5C%22mock-gateway%5C%22%20%26%26%20status%20%3D%20error%20%7D%22%7D%5D%2C%20%22range%22%3A%20%7B%22from%22%3A%20%22now-15m%22%2C%20%22to%22%3A%20%22now%22%7D%7D%7D
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 300
+        to: 0
+      datasourceUid: prometheus
+      model:
+        refId: A
+        instant: true
+        expr: sum(rate(mlt_calls_total{service_name="mock-gateway",http_route="/charge",status_code="STATUS_CODE_ERROR"}[30m])) / clamp_min(sum(rate(mlt_calls_total{service_name="mock-gateway",http_route="/charge"}[30m])), 0.001)
+    - refId: B
+      relativeTimeRange:
+        from: 300
+        to: 0
+      datasourceUid: prometheus
+      model:
+        refId: B
+        instant: true
+        expr: sum(rate(mlt_calls_total{service_name="mock-gateway",http_route="/charge",status_code="STATUS_CODE_ERROR"}[6h])) / clamp_min(sum(rate(mlt_calls_total{service_name="mock-gateway",http_route="/charge"}[6h])), 0.001)
+    - refId: C
+      relativeTimeRange:
+        from: 300
+        to: 0
+      datasourceUid: prometheus
+      model:
+        refId: C
+        instant: true
+        expr: sum(rate(mlt_calls_total{service_name="mock-gateway",http_route="/charge"}[30m]))
+    - refId: D
+      datasourceUid: __expr__
+      model:
+        refId: D
+        type: math
+        expression: ($A > 0.06) && ($B > 0.06) && ($C > 0.1)
+    - refId: E
+      datasourceUid: __expr__
+      model:
+        refId: E
+        type: threshold
+        expression: D
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0
+- orgId: 1
+  name: expiry-and-pipeline
+  folder: Mumbai Local SRE
+  interval: 30s
+  rules:
+  - uid: mlt-hold-expiry-spike
+    title: Hold-expiry spike
+    condition: E
+    for: 2m
+    noDataState: OK
+    execErrState: Error
+    labels:
+      severity: warning
+      team: sre
+    annotations:
+      summary: Holds expiring at an abnormal share of bookings
+      description: Expired / created ratio over 5m is high with enough volume. Check gateway latency and the expiry_job traces (span links).
+      loki_url: http://localhost:3000/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%20%7B%22datasource%22%3A%20%22loki%22%2C%20%22queries%22%3A%20%5B%7B%22refId%22%3A%20%22A%22%2C%20%22datasource%22%3A%20%7B%22type%22%3A%20%22loki%22%2C%20%22uid%22%3A%20%22loki%22%7D%2C%20%22expr%22%3A%20%22%7Bservice_name%3D%5C%22seat-service%5C%22%7D%20%7C%3D%20%5C%22expiry%5C%22%22%7D%5D%2C%20%22range%22%3A%20%7B%22from%22%3A%20%22now-15m%22%2C%20%22to%22%3A%20%22now%22%7D%7D%7D
+      tempo_url: http://localhost:3000/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%20%7B%22datasource%22%3A%20%22tempo%22%2C%20%22queries%22%3A%20%5B%7B%22refId%22%3A%20%22A%22%2C%20%22datasource%22%3A%20%7B%22type%22%3A%20%22tempo%22%2C%20%22uid%22%3A%20%22tempo%22%7D%2C%20%22queryType%22%3A%20%22traceql%22%2C%20%22query%22%3A%20%22%7B%20resource.service.name%20%3D%20%5C%22seat-service%5C%22%20%26%26%20name%20%3D~%20%5C%22.%2Aexpiry.%2A%5C%22%20%7D%22%7D%5D%2C%20%22range%22%3A%20%7B%22from%22%3A%20%22now-15m%22%2C%20%22to%22%3A%20%22now%22%7D%7D%7D
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 300
+        to: 0
+      datasourceUid: prometheus
+      model:
+        refId: A
+        instant: true
+        expr: sum(increase(mlt_booking_outcomes_total{outcome="expired"}[5m])) / clamp_min(sum(increase(mlt_booking_outcomes_total{outcome="created"}[5m])), 1)
+    - refId: B
+      relativeTimeRange:
+        from: 300
+        to: 0
+      datasourceUid: prometheus
+      model:
+        refId: B
+        instant: true
+        expr: sum(increase(mlt_booking_outcomes_total{outcome="created"}[5m]))
+    - refId: D
+      datasourceUid: __expr__
+      model:
+        refId: D
+        type: math
+        expression: ($A > 0.30) && ($B > 20)
+    - refId: E
+      datasourceUid: __expr__
+      model:
+        refId: E
+        type: threshold
+        expression: D
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0
+  - uid: mlt-telemetry-pipeline-broken
+    title: Telemetry pipeline broken
+    condition: C
+    for: 2m
+    noDataState: Alerting
+    execErrState: Error
+    labels:
+      severity: critical
+      team: sre
+    annotations:
+      summary: Collector is refusing/failing to send telemetry, or Collector metrics are missing
+      description: Check otelcol_exporter_send_failed_*_total and otelcol_receiver_refused_*_total. noData fires on purpose.
+      loki_url: http://localhost:3000/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%20%7B%22datasource%22%3A%20%22loki%22%2C%20%22queries%22%3A%20%5B%7B%22refId%22%3A%20%22A%22%2C%20%22datasource%22%3A%20%7B%22type%22%3A%20%22loki%22%2C%20%22uid%22%3A%20%22loki%22%7D%2C%20%22expr%22%3A%20%22%7Bservice_name%3D~%5C%22.%2B%5C%22%7D%20%7C~%20%5C%22%28%3Fi%29error%5C%22%22%7D%5D%2C%20%22range%22%3A%20%7B%22from%22%3A%20%22now-15m%22%2C%20%22to%22%3A%20%22now%22%7D%7D%7D
+      tempo_url: http://localhost:3000/explore?schemaVersion=1&orgId=1&panes=%7B%22a%22%3A%20%7B%22datasource%22%3A%20%22tempo%22%2C%20%22queries%22%3A%20%5B%7B%22refId%22%3A%20%22A%22%2C%20%22datasource%22%3A%20%7B%22type%22%3A%20%22tempo%22%2C%20%22uid%22%3A%20%22tempo%22%7D%2C%20%22queryType%22%3A%20%22traceql%22%2C%20%22query%22%3A%20%22%7B%20status%20%3D%20error%20%7D%22%7D%5D%2C%20%22range%22%3A%20%7B%22from%22%3A%20%22now-15m%22%2C%20%22to%22%3A%20%22now%22%7D%7D%7D
+      dashboard_url: http://localhost:3000/d/mlt-telemetry-health
+    data:
+    - refId: A
+      relativeTimeRange:
+        from: 300
+        to: 0
+      datasourceUid: prometheus
+      model:
+        refId: A
+        instant: true
+        expr: sum(rate(otelcol_exporter_send_failed_spans_total[5m])) + sum(rate(otelcol_exporter_send_failed_log_records_total[5m])) + sum(rate(otelcol_exporter_send_failed_metric_points_total[5m])) + sum(rate(otelcol_receiver_refused_spans_total[5m]))
+    - refId: B
+      datasourceUid: __expr__
+      model:
+        refId: B
+        type: reduce
+        expression: A
+        reducer: last
+        settings:
+          mode: dropNN
+    - refId: C
+      datasourceUid: __expr__
+      model:
+        refId: C
+        type: threshold
+        expression: B
+        conditions:
+        - evaluator:
+            type: gt
+            params:
+            - 0
