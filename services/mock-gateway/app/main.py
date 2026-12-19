@@ -5,7 +5,7 @@ import asyncio
 import os
 import random
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from opentelemetry import trace
 from pydantic import BaseModel
@@ -35,13 +35,13 @@ class Mode(BaseModel):
     mode: str
 
 
-def gateway_error(code: str, message: str):
+def gateway_error(code: str, message: str, correlation_id: str = "-"):
     return JSONResponse(
         status_code=503,
         content={
             "code": code,
             "message": message,
-            "correlationId": "-"
+            "correlationId": correlation_id
         }
     )
 
@@ -56,7 +56,8 @@ def health():
 
 
 @app.post("/charge")
-async def charge(body: Charge):
+async def charge(body: Charge, request: Request):
+    corr_id = request.headers.get("X-Correlation-Id", "-")
     mode = state["mode"]
 
     span = trace.get_current_span()
